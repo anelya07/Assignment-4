@@ -12,16 +12,16 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/books")
-@CrossOrigin(origins = "*")  // Добавьте эту аннотацию
+@CrossOrigin(origins = "*")
 public class BookController {
 
     @GetMapping
     public List<Book> getAllBooks() {
-        System.out.println("GET /api/books called");  // Для отладки
+        System.out.println("GET /api/books called");
         List<Book> books = new ArrayList<>();
 
         try (Connection conn = DBConnection.getConnection()) {
-            System.out.println("Database connected successfully");  // Для отладки
+            System.out.println("Database connected successfully");
 
             String sql = "SELECT * FROM books";
             PreparedStatement ps = conn.prepareStatement(sql);
@@ -40,11 +40,11 @@ public class BookController {
                 count++;
             }
 
-            System.out.println("Found " + count + " books in database");  // Для отладки
+            System.out.println("Found " + count + " books in database");
 
         } catch (Exception e) {
             System.err.println("Error while showing books: " + e.getMessage());
-            e.printStackTrace();  // Полная трассировка ошибки
+            e.printStackTrace();
         }
 
         return books;
