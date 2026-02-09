@@ -5,13 +5,13 @@ import org.example.lms2.entity.Book;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import org.example.lms2.exception.BookNotAvailableException;
+
 
 public class Reserve implements BookService {
-
     public void reserve(Book book) {
         if (!book.getAvailable()) {
-            process(false);
-            return;
+            throw new BookNotAvailableException(book.getTitle());
         }
 
         book.setAvailable(false);

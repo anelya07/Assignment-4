@@ -2,6 +2,8 @@ package org.example.lms2.service;
 
 import org.example.lms2.entity.Book;
 import org.example.lms2.entity.Library;
+import org.example.lms2.exception.BookNotFoundException;
+
 
 public class FindBook implements BookService {
     public Book findByTitle(Library library, String title) {
@@ -10,8 +12,8 @@ public class FindBook implements BookService {
                 return b;
             }
         }
-        process(false);
-        return null;
+        throw new BookNotFoundException(title);
+
     }
 
     @Override

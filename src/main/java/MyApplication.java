@@ -84,9 +84,13 @@ public class MyApplication {
         System.out.print("Barcode: ");
         int barcode = scanner.nextInt();
 
-        Book book = new Book(title, author, genre, barcode);
-        AddBook service = new AddBook();
-        service.add(library, book);
+        try {
+            Book book = new Book(title, author, genre, barcode);
+            AddBook service = new AddBook();
+            service.add(library, book);
+        } catch (RuntimeException e) {
+            System.out.println(e.getMessage());
+        }
     }
 
     private void removeBookMenu() {
@@ -94,25 +98,29 @@ public class MyApplication {
         String title = scanner.nextLine();
 
         FindBook find = new FindBook();
-        Book book = find.findByTitle(library, title);
-
-        if (book != null) {
+        try {
+            Book book = find.findByTitle(library, title);
             RemoveBook service = new RemoveBook();
             service.remove(library, book);
+        } catch (RuntimeException e) {
+            System.out.println(e.getMessage());
         }
+
     }
 
     private void findBookMenu() {
         System.out.print("Enter title: ");
         String title = scanner.nextLine();
 
-        FindBook service = new FindBook();
-        Book book = service.findByTitle(library, title);
-
-        if (book != null) {
+        FindBook find = new FindBook();
+        try {
+            Book book = find.findByTitle(library, title);
             System.out.println(book);
+        } catch (RuntimeException e) {
+            System.out.println(e.getMessage());
         }
     }
+
 
     private void filterMenu() {
         System.out.print("Enter genre: ");
@@ -127,11 +135,12 @@ public class MyApplication {
         String title = scanner.nextLine();
 
         FindBook find = new FindBook();
-        Book book = find.findByTitle(library, title);
-
-        if (book != null) {
+        try {
+            Book book = find.findByTitle(library, title);
             Reserve service = new Reserve();
             service.reserve(book);
+        } catch (RuntimeException e) {
+            System.out.println(e.getMessage());
         }
     }
 }
