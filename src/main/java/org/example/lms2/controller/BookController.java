@@ -1,12 +1,8 @@
 package org.example.lms2.controller;
 
 import org.example.lms2.entity.Book;
-import org.example.lms2.data.DBConnection;
 import org.springframework.web.bind.annotation.*;
-import org.example.lms2.exception.*;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-
+import org.example.lms2.data.DBConnection;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,18 +11,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@RequestMapping("/")
+@RequestMapping("/api/books")
+@CrossOrigin(origins = "*")  // Добавьте эту аннотацию
 public class BookController {
 
     @GetMapping
     public List<Book> getAllBooks() {
+        System.out.println("GET /api/books called");  // Для отладки
         List<Book> books = new ArrayList<>();
 
         try (Connection conn = DBConnection.getConnection()) {
+            System.out.println("Database connected successfully");  // Для отладки
+
             String sql = "SELECT * FROM books";
             PreparedStatement ps = conn.prepareStatement(sql);
             ResultSet rs = ps.executeQuery();
 
+            int count = 0;
             while (rs.next()) {
                 Book book = new Book(
                         rs.getString("title"),
@@ -36,9 +37,14 @@ public class BookController {
                 );
                 book.setAvailable(rs.getBoolean("available"));
                 books.add(book);
+                count++;
             }
+
+            System.out.println("Found " + count + " books in database");  // Для отладки
+
         } catch (Exception e) {
-            System.out.println("DB error: " + e.getMessage());
+            System.err.println("Error while showing books: " + e.getMessage());
+            e.printStackTrace();  // Полная трассировка ошибки
         }
 
         return books;
@@ -47,16 +53,6 @@ public class BookController {
     @PostMapping
     public String addBook(@RequestBody Book book) {
         try (Connection conn = DBConnection.getConnection()) {
-            // проверка на дубликат
-            String checkSql = "SELECT COUNT(*) FROM books WHERE title = ?";
-            PreparedStatement checkPs = conn.prepareStatement(checkSql);
-            checkPs.setString(1, book.getTitle());
-            ResultSet rs = checkPs.executeQuery();
-            rs.next();
-            if (rs.getInt(1) > 0) {
-                throw new DuplicateBookException(book.getTitle());
-            }
-
             String sql = "INSERT INTO books(title, author, genre, available, barcode) VALUES (?, ?, ?, ?, ?)";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setString(1, book.getTitle());
@@ -65,11 +61,8 @@ public class BookController {
             ps.setBoolean(4, book.getAvailable());
             ps.setInt(5, book.getBarcode());
             ps.executeUpdate();
-
-        } catch (DuplicateBookException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "DB error: " + e.getMessage());
+            System.out.println("Error while adding book." + e.getMessage());
         }
 
         return "Book added successfully";
@@ -84,12 +77,10 @@ public class BookController {
             int rows = ps.executeUpdate();
 
             if (rows == 0) {
-                throw new BookNotFoundException(title);
+                return "Book not found";
             }
-        } catch (BookNotFoundException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "DB error: " + e.getMessage());
+            System.out.println("Error while removing " + title + "book." + e.getMessage());
         }
 
         return "Book removed successfully";
@@ -105,12 +96,12 @@ public class BookController {
             ResultSet rs = checkPs.executeQuery();
 
             if (!rs.next()) {
-                throw new BookNotFoundException(title);
+                return "Book not found";
             }
 
             boolean available = rs.getBoolean("available");
             if (!available) {
-                throw new BookNotAvailableException(title);
+                return "Book is already reserved";
             }
 
             String updateSql = "UPDATE books SET available = false WHERE title = ?";
@@ -118,14 +109,27 @@ public class BookController {
             updatePs.setString(1, title);
             updatePs.executeUpdate();
 
-        } catch (BookNotFoundException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
-        } catch (BookNotAvailableException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "DB error: " + e.getMessage());
+            System.out.println("Error while reserving " + title + "book." + e.getMessage());
         }
 
         return "Book reserved successfully";
+    }
+
+    @PutMapping("/return/{title}")
+    public String returnBook(@PathVariable String title) {
+        try (Connection conn = DBConnection.getConnection()) {
+            String sql = "UPDATE books SET available = true WHERE title = ?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setString(1, title);
+            int rows = ps.executeUpdate();
+
+            if (rows == 0) {
+                return "Book not found";
+            }
+            return "Book returned successfully";
+        } catch (Exception e) {
+            return "Error while returning book: " + e.getMessage();
+        }
     }
 }
